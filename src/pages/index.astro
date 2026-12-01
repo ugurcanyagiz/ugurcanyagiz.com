@@ -3,12 +3,18 @@ import Layout from "../layouts/Layout.astro";
 
 import LunarEvents from "../components/LunarEvents.astro";
 
+import { cards as scienceTopics } from "../data/topics/science";
+import { cards as historyTopics } from "../data/topics/history";
+import { cards as artTopics } from "../data/topics/art";
+import { cards as futureTopics } from "../data/topics/future";
+import { cards as blogTopics } from "../data/topics/blog";
+
 const sections = [
-  { href: "/science", name: "Science", color: "#dce4e9" },
-  { href: "/history", name: "History", color: "#eacb9d" },
-  { href: "/art", name: "Art", color: "#efe1ca" },
-  { href: "/future", name: "Future", color: "#d0d5d6" },
-  { href: "/blog", name: "JLOG", color: "#f4dfb7" },
+  { href: "/science", topics: scienceTopics, name: "Science", color: "#dce4e9" },
+  { href: "/history", topics: historyTopics, name: "History", color: "#eacb9d" },
+  { href: "/art", topics: artTopics, name: "Art", color: "#efe1ca" },
+  { href: "/future", topics: futureTopics, name: "Future", color: "#d0d5d6" },
+  { href: "/blog", topics: blogTopics.filter(topic => topic.published), name: "JLOG", color: "#f4dfb7" },
 ];
 
 ---
@@ -39,6 +45,13 @@ const sections = [
         </a>
       ))}
       </nav>
+      {sections.map(({ href, name, topics }) => (
+        <section class="topics-panel" id={`topics-${href.slice(1)}`} aria-label={`${name} topics`} hidden>
+          <header><h2>{name}</h2><button type="button" aria-label={`Close ${name} topics`}>×</button></header>
+          <ul>{topics.map(({href: url, title}) => <li><a href={url}>{title}</a></li>)}</ul>
+          <a class="category-index" href={href}>Explore all {name} <span aria-hidden="true">↗</span></a>
+        </section>
+      ))}
     </div>
   </div>
 </Layout>
@@ -97,7 +110,7 @@ const sections = [
   .planet[data-webgl] .planet-surface { opacity: 1; }
   .planet[data-webgl] img { visibility: hidden; animation: none; }
   .constellation[data-travel] .planet { transform: translate(-50%, -50%) scale(1.18); }
-  .constellation[data-travel="4"] .planet { transform: translate(-50%, -50%) scale(.78); }
+
   .constellation[data-travel] .section-star:not([data-lit]) { opacity: .42; }
   .section-star { transition: opacity .35s ease; }
 
@@ -152,6 +165,33 @@ const sections = [
     .section-star {gap:4px;flex-direction:row;}
   }
 
+  .category-menu {z-index:2;}
+  .section-star {transform-origin:left center;transition:transform .42s cubic-bezier(.22,.8,.22,1),color .2s,opacity .2s;}
+  .section-star[aria-expanded="true"] {transform:translateX(.12em) scale(1.12);color:#fff4da;}
+  .topics-panel:not([hidden]) {display:flex;animation:panel-in .36s cubic-bezier(.22,.8,.22,1) both;}
+  .topics-panel {
+    position:absolute; z-index:3; left:32%; top:47%; transform:translateY(-50%);
+    width:min(390px,46%); max-height:min(70svh,590px); box-sizing:border-box; flex-direction:column;
+    color:#f6f0e6; background:linear-gradient(135deg,#242321f7,#121211f7);
+    border:1px solid #d9c8a84d; border-radius:16px; box-shadow:0 18px 70px #0006;
+    padding:clamp(15px,2vw,27px); font-family:Atlas Manrope,system-ui,sans-serif;
+  }
+  .topics-panel header {display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .topics-panel h2 {font-size:clamp(1.5rem,2.4vw,2.2rem);letter-spacing:-.05em;margin:0;color:inherit;}
+  .topics-panel button {width:44px;height:44px;color:inherit;font-size:24px;line-height:1;background:transparent;border:0;cursor:pointer;}
+  .topics-panel ul {padding:0;margin:10px 0;list-style:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;}
+  .topics-panel li a {display:flex;align-items:center;min-height:44px;border-bottom:1px solid #f4ead81f;color:inherit;text-decoration:none;font-size:.97rem;}
+  .topics-panel a:hover,.topics-panel a:focus-visible {color:#ffe1ab;}
+  .topics-panel :focus-visible {outline:2px solid #dfc99d;outline-offset:-2px;}
+  .category-index {font-size:.84rem;color:#e7cda3;text-decoration:none;padding:8px 0;}
+  @keyframes panel-in {from {opacity:0;translate:-12px 0;}to {opacity:1;translate:0 0;}}
+  @media(max-width:700px) {
+    .topics-panel {left:auto;right:4%;width:min(92%,380px);top:auto;bottom:calc(max(9%,env(safe-area-inset-bottom)) + 59px);transform:none;max-height: min(63svh,510px);}
+    .section-star[aria-expanded="true"] {transform:scale(1.07);transform-origin:center;}
+  }
+  @media(prefers-reduced-motion:reduce) {
+    .topics-panel:not([hidden]) {animation:none;}
+  }
   @media (prefers-reduced-motion: reduce) {
     .star-light { animation: none; }
     .planet, .planet-light, .connection, .section-star { transition: none; }
@@ -282,7 +322,11 @@ if (nav && planet && surface && image && connection && lines) {
   let active: HTMLAnchorElement | null = null;
   let lit: HTMLAnchorElement | null = null;
   let flight = 0;
-  let navigation: number | undefined;
+  const panels = Array.from(nav.querySelectorAll<HTMLElement>('.topics-panel'));
+  links.forEach((link, i) => {
+    link.setAttribute('aria-controls', panels[i].id);
+    link.setAttribute('aria-expanded','false');
+  });
   let frame = 0;
   let lastFrame = 0;
   let x = 0, y = 0, goalX = 0, goalY = 0;
@@ -374,7 +418,8 @@ if (nav && planet && surface && image && connection && lines) {
   }
 
   function reset() {
-    window.clearTimeout(navigation);
+    active?.setAttribute('aria-expanded','false');
+    panels.forEach(panel => { panel.hidden = true; });
     active = null;
     hover = null;
     focus = null;
@@ -384,6 +429,15 @@ if (nav && planet && surface && image && connection && lines) {
     drawLine();
   }
 
+  function closePanel() {
+    const trigger = active;
+    reset();
+    trigger?.focus();
+  }
+  panels.forEach(panel => panel.querySelector('button')?.addEventListener('click',closePanel));
+  document.addEventListener('keydown', event => {
+    if (active && event.key === 'Escape') closePanel();
+  });
   for (const [index, link] of links.entries()) {
     link.addEventListener('pointerenter', event => {
       if (event.pointerType !== 'touch') { hover = link; drawLine(); }
@@ -392,16 +446,21 @@ if (nav && planet && surface && image && connection && lines) {
     link.addEventListener('focus', () => { focus = link; drawLine(); });
     link.addEventListener('blur', () => { focus = null; drawLine(); });
     link.addEventListener('click', event => {
-      if (event.defaultPrevented || motion.matches || event.button !== 0 ||
+      if (event.defaultPrevented || event.button !== 0 ||
           event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      window.clearTimeout(navigation);
+      if (link === active) { closePanel(); return; }
+      reset();
+      link.setAttribute('aria-expanded','true');
+      panels[index].hidden = false;
+      panels[index].querySelector('ul')!.scrollTop = 0;
+      panels[index].querySelector('button')?.focus({preventScroll:true});
       active = link;
       nav.dataset.travel = String(index);
       flight = performance.now();
       drawLine();
       schedule();
-      navigation = window.setTimeout(() => window.location.assign(link.href), 480);
+
     });
   }
 
@@ -433,7 +492,7 @@ if (nav && planet && surface && image && connection && lines) {
       return;
     }
     stopGlobe();
-    if (active) window.location.assign(active.href);
+
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) { lastFrame = 0; schedule(); return; }
@@ -451,47 +510,37 @@ if (nav && planet && surface && image && connection && lines) {
 <script>
 const home = document.querySelector<HTMLElement>('.ocean-home');
 const canvas = home?.querySelector<HTMLCanvasElement>('.cosmos');
-const foreground = home?.querySelector<HTMLElement>('.planet');
 const context = canvas?.getContext('2d');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-if (home && canvas && context) createCosmos(home, canvas, context, foreground);
+if (home && canvas && context) createCosmos(home, canvas, context);
 
 function createCosmos(
   stage: HTMLElement,
   canvas: HTMLCanvasElement,
   ctx: CanvasRenderingContext2D,
-  planet: HTMLElement | null | undefined,
 ) {
   type Star = { x: number; y: number; size: number; depth: number; phase: number; color: string };
-  type Capture = { star: Star; angle: number; radius: number; elapsed: number; duration: number; direction: number };
   type Meteor = { x: number; y: number; elapsed: number; duration: number };
 
   const colors = ['210,218,225', '246,239,223', '230,204,166', '198,201,202'];
-  const pointer = { x: 0, y: 0, active: false, ready: false };
-  const hole = { x: 0, y: 0, visible: 0 };
-  const sky = stage.querySelector<HTMLImageElement>('.starfield');
   const stars: Star[] = [];
   const worlds = [0,1,2,3,4].map(paintWorld);
-  let capture: Capture | null = null;
   let meteor: Meteor | null = null;
   let width = 0, height = 0;
-  let elapsed = 0, nextCapture = 0, nextMeteor = 2.4;
+  let elapsed = 0, nextMeteor = 2.4;
   let frame = 0, lastFrame = 0;
   let suspended = false;
-  let bounds = stage.getBoundingClientRect();
-  let globe = planet?.getBoundingClientRect();
 
-  function star(onEdge = false): Star {
+  function star(): Star {
     const position = Math.random();
-    const edge = Math.floor(Math.random()*4);
-    const clustered = !onEdge && Math.random()<.48;
+    const clustered = Math.random()<.48;
     const band = .81-position*.60+Math.sin(position*7.1)*.092;
     const scatter = (Math.random()+Math.random()-1)*.49;
     const magnitude = Math.random();
     return {
-      x: onEdge ? (edge === 0 ? .012 : edge === 1 ? .988 : position) : position,
-      y: onEdge ? (edge === 2 ? .012 : edge === 3 ? .988 : position) : clustered ? Math.max(.02,Math.min(.98,band+scatter)) : Math.random(),
+      x: position,
+      y: clustered ? Math.max(.02,Math.min(.98,band+scatter)) : Math.random(),
       size: magnitude < .014 ? 1.7 + Math.random()*1.05 : magnitude < .14 ? .93 + Math.random()*.63 : .22 + Math.random()*.69,
       depth: .18 + Math.random()*.82, phase: Math.random()*Math.PI*2,
       color: colors[Math.floor(Math.random()*colors.length)],
@@ -681,40 +730,7 @@ function createCosmos(
     drawWorld(3,width*(.907-drift*.004),height*(small ? .23 : .231),scale*(small ? .66 : .54));
   }
 
-  function drawLensedSky() {
-    if (hole.visible < .018 || !sky?.complete || !sky.naturalWidth) return;
-    // Match the centered object-fit crop of the background beneath the canvas.
-    const scale = Math.max(width / sky.naturalWidth, height / sky.naturalHeight);
-    const left = (width - sky.naturalWidth * scale) / 2;
-    const top = (height - sky.naturalHeight * scale) / 2;
-    const radius = horizon();
-    const outer = radius*3.25;
-    const tile = outer+radius*.5;
-    const sourceLeft = (hole.x - tile - left) / scale;
-    const sourceTop = (hole.y - tile - top) / scale;
-    const sourceWidth = tile * 2 / scale;
-    const sourceHeight = sourceWidth;
-    ctx.save();
-    ctx.translate(hole.x,hole.y);
-    for (let ring=8;ring>=0;ring--) {
-      const edge = radius*(1.15+ring*.255);
-      const bend = hole.visible*Math.exp(-edge/(radius*1.18));
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(0,0,edge,0,Math.PI*2);
-      ctx.clip();
-      ctx.rotate(-bend*1.65);
-      ctx.scale(1+bend*.83,1+bend*.83);
-      ctx.globalAlpha = hole.visible*.46;
-      ctx.drawImage(sky,sourceLeft,sourceTop,sourceWidth,sourceHeight,-tile,-tile,tile*2,tile*2);
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
   function resize() {
-    bounds = stage.getBoundingClientRect();
-    globe = planet?.getBoundingClientRect();
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h || (w === width && h === height)) return;
     width = w;
@@ -726,84 +742,13 @@ function createCosmos(
     const count = Math.max(70,Math.min(220,Math.round(w*h/5500)));
     while (stars.length < count) stars.push(star());
     if (stars.length > count) stars.length = count;
-    if (capture && !stars.includes(capture.star)) capture = null;
     schedule();
   }
 
-  function coordinates(s: Star): [number, number] {
-    const dx = pointer.ready ? (hole.x-width/2)/width : 0;
-    const dy = pointer.ready ? (hole.y-height/2)/height : 0;
-    const x = s.x*width + Math.sin(elapsed*.22+s.phase)*s.depth*8 - dx*s.depth*25;
-    const y = s.y*height + Math.cos(elapsed*.18+s.phase)*s.depth*6 - dy*s.depth*18;
-    return [x,y];
-  }
-
-  function covered(x: number, y: number) {
-    if (!globe || !globe.width || !globe.height) return false;
-    const gx = x + bounds.left - globe.left - globe.width/2;
-    const gy = y + bounds.top - globe.top - globe.height/2;
-    return Math.hypot(gx/(globe.width/2), gy/(globe.height/2)) < 1.05;
-  }
-
-  function horizon() {
-    return Math.min(22,Math.max(12,width*.017));
-  }
-
-  function beginCapture() {
-    let candidate: Star | null = null;
-    let bestScore = Infinity;
-    let angle = 0, radius = 0;
-    const reach = Math.min(294,Math.max(136,width*.23));
-    for (const s of stars) {
-      const [x,y] = coordinates(s);
-      const d = Math.hypot(x-hole.x,y-hole.y);
-      if (d < horizon()*1.28 || d > reach || covered(x,y)) continue;
-      const score = d + (s.size < .95 ? 70 : -26);
-      if (score >= bestScore) continue;
-      candidate = s;
-      bestScore = score;
-      radius = d;
-      angle = Math.atan2(y-hole.y,x-hole.x);
-    }
-    if (candidate) {
-      capture = {star:candidate,angle,radius,elapsed:0,duration:1.85 + radius/235,direction:Math.random()<.5?-1:1};
-    }
-    nextCapture = elapsed + .36;
-  }
-
-  function moveHole(dt: number) {
-    const follow = 1 - Math.exp(-dt*3.35);
-    const fade = 1 - Math.exp(-dt*4.5);
-    hole.x += (pointer.x-hole.x)*follow;
-    hole.y += (pointer.y-hole.y)*follow;
-    hole.visible += ((pointer.active?1:0)-hole.visible)*fade;
-    if (capture) {
-      capture.elapsed += dt;
-      if (capture.elapsed >= capture.duration) {
-        const index = stars.indexOf(capture.star);
-        if (index >= 0) stars[index] = star(true);
-        capture = null;
-        nextCapture = elapsed + .31;
-      }
-    } else if (pointer.active && hole.visible > .42 && elapsed > nextCapture && !covered(hole.x,hole.y)) {
-      beginCapture();
-    }
-  }
-
   function drawStars() {
-    const radius = horizon();
     for (const s of stars) {
-      if (s === capture?.star) continue;
-      let [x,y] = coordinates(s);
-      const dx = x-hole.x, dy = y-hole.y;
-      const distance = Math.hypot(dx,dy);
-      const lensing = hole.visible*.57*Math.exp(-distance/(radius*1.48));
-      if (lensing > .035) {
-        const angle = Math.atan2(dy,dx)-lensing;
-        const out = distance+lensing*radius*.76;
-        x = hole.x+Math.cos(angle)*out;
-        y = hole.y+Math.sin(angle)*out;
-      }
+      const x = s.x*width + Math.sin(elapsed*.22+s.phase)*s.depth*8;
+      const y = s.y*height + Math.cos(elapsed*.18+s.phase)*s.depth*6;
       const pulse = .65 + Math.sin(elapsed*(.58+s.depth*.72)+s.phase)*.29;
       const opacity = pulse*(.23+s.depth*.73);
       ctx.fillStyle = 'rgba('+s.color+','+opacity+')';
@@ -848,76 +793,6 @@ function createCosmos(
     amber(x,y,7,'225,215,192',alpha*.53);
   }
 
-  function drawCaptured() {
-    if (!capture) return;
-    const p = Math.min(1,capture.elapsed/capture.duration);
-    const radius = capture.radius+(horizon()*.87-capture.radius)*p*p;
-    const angle = capture.angle+capture.direction*(p*.32+p*p*2.85);
-    const dx = Math.cos(angle), dy = Math.sin(angle);
-    const x = hole.x+dx*radius, y = hole.y+dy*radius;
-    const stretch = 5 + (24+horizon())*p*p;
-    const width = Math.max(1.1,capture.star.size*1.35)*(2.03-p*1.53);
-    const alpha = hole.visible*(1-Math.max(0,(p-.88)/.12));
-    const tail = ctx.createLinearGradient(x+dx*stretch,y+dy*stretch,x-dx*width,y-dy*width);
-    tail.addColorStop(0,'rgba(225,191,146,0)');
-    tail.addColorStop(.56,'rgba('+capture.star.color+','+alpha*.73+')');
-    tail.addColorStop(1,'rgba(255,244,224,'+alpha+')');
-    ctx.strokeStyle = tail;
-    ctx.lineWidth = width;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x+dx*stretch,y+dy*stretch);
-    ctx.quadraticCurveTo(x+dx*stretch*.43-dy*p*8,y+dy*stretch*.43+dx*p*8,x-dx*width,y-dy*width);
-    ctx.stroke();
-    ctx.lineCap = 'butt';
-    amber(x,y,9+p*17,capture.star.color,alpha*.55);
-  }
-
-  function drawHole() {
-    if (hole.visible < .012) return;
-    const {x,y,visible} = hole;
-    const radius = horizon();
-    const pulse = capture ? Math.pow(capture.elapsed/capture.duration,4) : 0;
-    amber(x-radius*.44,y-radius*.2,radius*2.3,'158,164,168',visible*(.22+pulse*.12));
-    amber(x+radius*.46,y+radius*.43,radius*2.19,'186,146,98',visible*(.15+pulse*.25));
-    ctx.save();
-    ctx.translate(x,y);
-    ctx.globalAlpha = visible;
-
-    const softEdge = ctx.createRadialGradient(0,0,radius*.82,0,0,radius*1.145);
-    softEdge.addColorStop(0,'#000106');
-    softEdge.addColorStop(.59,'rgba(0,1,6,.985)');
-    softEdge.addColorStop(.76,'rgba(2,4,11,.56)');
-    softEdge.addColorStop(1,'rgba(2,4,11,0)');
-    ctx.fillStyle = softEdge;
-    ctx.fillRect(-radius*1.15,-radius*1.15,radius*2.3,radius*2.3);
-
-    for (let ring=0;ring<73;ring++) {
-      const seed = hash(ring,11);
-      const shade = hash(ring,26);
-      const distance = radius*(.998+hash(ring,44)*.65);
-      const from = seed*Math.PI*2+(ring%2 ? 1 : -.46)*elapsed*.16;
-      const alpha = (.09+shade*.29)*Math.exp(-(distance/radius-1)*2.9);
-      const tint = Math.sin(from+.28)>.12 ? (shade>.68?'243,213,163':'195,157,111') :
-        (shade>.73?'222,226,224':'151,159,164');
-      ctx.strokeStyle = 'rgba('+tint+','+alpha+')';
-      ctx.lineWidth = .25 + shade*1.15;
-      ctx.beginPath();
-      ctx.arc(0,0,distance,from,from+.07+shade*.56);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(195,220,220,.32)';
-    ctx.lineWidth = .95 + pulse*.7;
-    ctx.beginPath();
-    ctx.arc(0,0,radius*1.042,3.06,5.56);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(227,192,145,.44)';
-    ctx.beginPath();
-    ctx.arc(0,0,radius*1.051,.04,2.12);
-    ctx.stroke();
-    ctx.restore();
-  }
-
   function draw(time: number) {
     frame = 0;
     const dt = lastFrame ? Math.min(.08,(time-lastFrame)/1000) : 1/60;
@@ -925,14 +800,10 @@ function createCosmos(
     lastFrame = time;
     elapsed += dt;
     if (width && height) {
-      moveHole(dt);
       ctx.clearRect(0,0,width,height);
-      drawLensedSky();
       drawSystem();
       drawStars();
       drawMeteor(dt);
-      drawCaptured();
-      drawHole();
     }
     schedule();
   }
@@ -956,24 +827,11 @@ function createCosmos(
     schedule();
   }
 
-  stage.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' && event.pointerType !== 'pen' || reducedMotion.matches) return;
-    bounds = stage.getBoundingClientRect();
-    pointer.x = event.clientX-bounds.left;
-    pointer.y = event.clientY-bounds.top;
-    if (!pointer.ready || hole.visible < .025) {
-      hole.x = pointer.x;
-      hole.y = pointer.y;
-      nextCapture = elapsed + .47;
-    }
-    pointer.ready = pointer.active = true;
-  }, {passive:true});
-  stage.addEventListener('pointerleave', () => { pointer.active = false; });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { pointer.active = false; stop(); }
+    if (document.hidden) { stop(); }
     else schedule();
   });
-  window.addEventListener('pagehide', () => { suspended = true; pointer.active = false; stop(); });
+  window.addEventListener('pagehide', () => { suspended = true; stop(); });
   window.addEventListener('pageshow', () => { suspended = false; schedule(); });
   reducedMotion.addEventListener('change', applyMotion);
   new ResizeObserver(resize).observe(stage);
