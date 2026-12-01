@@ -1,12 +1,14 @@
 ---
 import Layout from "../layouts/Layout.astro";
 
+import LunarEvents from "../components/LunarEvents.astro";
+
 const sections = [
-  { href: "/science", name: "Science", x: 23, y: 27, mobileX: 24, mobileY: 20, color: "#dce4e9" },
-  { href: "/history", name: "History", x: 74, y: 21, mobileX: 71, mobileY: 15, color: "#eacb9d" },
-  { href: "/art", name: "Art", x: 83, y: 56, mobileX: 76, mobileY: 69, color: "#efe1ca" },
-  { href: "/future", name: "Future", x: 67, y: 79, mobileX: 58, mobileY: 84, color: "#d0d5d6" },
-  { href: "/blog", name: "JLOG", x: 18, y: 68, mobileX: 16, mobileY: 72, color: "#f4dfb7" },
+  { href: "/science", name: "Science", color: "#dce4e9" },
+  { href: "/history", name: "History", color: "#eacb9d" },
+  { href: "/art", name: "Art", color: "#efe1ca" },
+  { href: "/future", name: "Future", color: "#d0d5d6" },
+  { href: "/blog", name: "JLOG", color: "#f4dfb7" },
 ];
 
 ---
@@ -18,7 +20,7 @@ const sections = [
 
     <canvas class="cosmos" aria-hidden="true"></canvas>
 
-    <nav class="constellation" aria-label="Explore Personal Atlas">
+    <div class="constellation">
       <div class="planet" aria-hidden="true">
         <img src="/images/lunar-globe.webp" alt="" width="768" height="768" fetchpriority="high" />
         <canvas class="planet-surface" aria-hidden="true"></canvas>
@@ -27,18 +29,22 @@ const sections = [
 
       <canvas class="connection" aria-hidden="true"></canvas>
 
-      {sections.map(({ href, name, x, y, mobileX, mobileY, color }) => (
+      <LunarEvents />
+      <nav class="category-menu" aria-label="Explore Personal Atlas">
+      {sections.map(({ href, name, color }) => (
         <a class="section-star" href={href}
-          style={`--x:${x}%;--y:${y}%;--mobile-x:${mobileX}%;--mobile-y:${mobileY}%;--star:${color}`}>
+          style={`--star:${color}`}>
           <span class="star-light" aria-hidden="true"></span>
           <span>{name}</span>
         </a>
       ))}
-    </nav>
+      </nav>
+    </div>
   </div>
 </Layout>
 
 <style>
+  @font-face { font-family:Atlas Manrope; src:url('/fonts/manrope-latin-variable.woff2') format('woff2'); font-weight:200 800; font-style:normal; font-display:swap; }
   .ocean-home {
     position: relative;
     isolation: isolate;
@@ -59,6 +65,7 @@ const sections = [
     width: min(100%, 1700px);
     height: min(100svh, 960px);
     min-height: 380px;
+    --moon-x: 63%; --moon-y: 47%; --moon-size: min(45vw, 72svh, 680px);
     --orbit-color: #0000;
     --light-x: 50%;
     --light-y: 50%;
@@ -66,9 +73,9 @@ const sections = [
 
   .planet {
     position: absolute;
-    left: 49%;
-    top: 49%;
-    width: min(40vw, 70svh, 670px);
+    left: var(--moon-x);
+    top: var(--moon-y);
+    width: var(--moon-size);
     aspect-ratio: 1;
     transform: translate(-50%, -50%);
     border-radius: 50%;
@@ -116,63 +123,33 @@ const sections = [
 
   .constellation[data-active] :is(.connection, .planet-light) { opacity: 1; }
 
+  .category-menu {
+    position:absolute; left:8%; top:47%; transform:translateY(-50%); display:grid;
+    width:clamp(160px,19vw,275px); font-family:Atlas Manrope,system-ui,sans-serif;
+    background:radial-gradient(ellipse at left,#0a0908b8,transparent 74%);
+  }
   .section-star {
-    position: absolute;
-    left: var(--x);
-    top: var(--y);
-    display: flex;
-    gap: 13px;
-    align-items: center;
-    min-height: 48px;
-    padding: 0 10px;
-    transform: translate(-16px, -50%);
-    border-radius: 9px;
-    color: var(--star);
-    font: 500 clamp(1.1rem, 1.7vw, 1.65rem)/1.15 Georgia, serif;
-    letter-spacing: .045em;
-    white-space: nowrap;
-    text-shadow: 0 1px 3px #080807, 0 0 9px #080807, 0 0 18px #080807;
-    -webkit-tap-highlight-color: transparent;
+    display:flex; flex-direction:row-reverse; justify-content:space-between; align-items:center;
+    gap:10px; min-height:48px; padding:.35em .12em; border-bottom:1px solid #eee3cf40;
+    color:#f3eee5; font-size:clamp(1.65rem,3.2vw,3.05rem); font-weight:540;
+    line-height:1.15; letter-spacing:-.055em; text-decoration:none;
+    text-shadow:0 2px 10px #070605; transition:color .2s ease,opacity .2s ease;
   }
-
-  .star-light {
-    position: relative;
-    flex: 0 0 12px;
-    height: 12px;
-    background: radial-gradient(circle, #fff 10%, var(--star) 24%, transparent 68%);
-    filter: drop-shadow(0 0 5px var(--star));
-    animation: twinkle 2.8s ease-in-out infinite alternate;
-  }
-
-  .section-star:nth-of-type(even) .star-light { animation-delay: -2.3s; }
-  .star-light::before, .star-light::after {
-    content: "";
-    position: absolute;
-    inset: 50% auto auto 50%;
-    width: 17px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--star), transparent);
-    transform: translate(-50%, -50%);
-  }
-  .star-light::after { transform: translate(-50%, -50%) rotate(90deg); }
-  .section-star:is(:hover, :focus-visible) { color: #fff9eb; }
-  .section-star:focus-visible { outline: 1px solid var(--star); outline-offset: 2px; }
-
-  .section-star[data-lit] .star-light {
-    animation: none;
-    transform: scale(1.18);
-    filter: drop-shadow(0 0 6px var(--star));
-  }
-
-  @keyframes twinkle {
-    from { opacity: .76; transform: scale(.94); }
-    to { opacity: 1; transform: scale(1.05); }
-  }
-
-  @media (max-width: 700px) {
-    .planet { width: min(81vw, 55svh); top: 46%; }
-    .section-star { left: var(--mobile-x); top: var(--mobile-y); gap: 8px; }
-    .section-star:nth-of-type(2) { left: min(var(--mobile-x), calc(100% - 80px)); }
+  .section-star:first-child {border-top:1px solid #eee3cf40}
+  .star-light { width:5px; height:5px; border-radius:50%; background:var(--star); opacity:.52; }
+  .section-star:is(:hover,:focus-visible) { color:var(--star); }
+  .section-star:focus-visible { outline:2px solid #eedfc1; outline-offset:2px; }
+  .section-star[data-lit] .star-light {opacity:1; box-shadow:0 0 8px var(--star);}
+  .constellation[data-travel] :global(.lunar-events) {opacity:0}
+  @media (max-width:700px) {
+    .constellation { --moon-x:50%; --moon-y:43%; --moon-size:min(79vw,58svh); }
+    .category-menu { left:4%; right:4%; top:auto; bottom:max(9%,env(safe-area-inset-bottom)); width:auto;
+      transform:none; display:flex; justify-content:space-around; align-items:stretch;
+      border-block:1px solid #eee3cf50; background:#0b0a09c9; }
+    .section-star { justify-content:center; border:0; font-size:clamp(.86rem,3.5vw,1.22rem); letter-spacing:-.032em; font-weight:620; padding:0 .2em; }
+    .section-star:first-child {border:0}
+    .star-light {width:3px;height:3px;}
+    .section-star {gap:4px;flex-direction:row;}
   }
 
   @media (prefers-reduced-motion: reduce) {

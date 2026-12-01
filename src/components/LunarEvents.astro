@@ -1,0 +1,91 @@
+---
+const events = [
+  ["Science", "1969", "Apollo 11 lands"],
+  ["Art", "1889", "The Starry Night"],
+  ["History", "1989", "Berlin Wall opens"],
+  ["Science", "1957", "Sputnik 1 launches"],
+  ["Art", "1937", "Picasso paints Guernica"],
+  ["History", "1948", "Human Rights Declaration"],
+  ["Art", "1824", "Beethoven’s Ninth premieres"],
+  ["Science", "1990", "Hubble launches"],
+];
+---
+<div class="lunar-events" data-events={JSON.stringify(events)}>
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M32 62 Q44 24 60 24" pathLength="1" />
+    <circle cx="32" cy="62" r=".75" />
+  </svg>
+  <div class="event-label">
+    <small><span>Science</span><b>1969</b></small>
+    <strong>Apollo 11 lands</strong>
+  </div>
+</div>
+
+<style>
+  .lunar-events { position:absolute; left:var(--moon-x); top:var(--moon-y); width:var(--moon-size); aspect-ratio:1; transform:translate(-50%,-50%); pointer-events:none; color:#eee1c4; font-family:Atlas Manrope, system-ui,sans-serif; }
+  svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  path { fill:none; stroke:currentColor; stroke-width:.32; stroke-linecap:round; }
+  circle { fill:#fff8e9; stroke:#dfc38b; stroke-width:1px; vector-effect:non-scaling-stroke; filter:drop-shadow(0 0 2px #d7b674); }
+  .event-label { position:absolute; left:60%; top:24%; transform:translate(-50%,-100%); width:max-content; max-width:min(78%,250px); padding:8px 13px 10px; border:1px solid #cfbda272; border-radius:9px; background:linear-gradient(125deg,#272522f7,#151514f5); box-shadow:0 4px 18px #0006; }
+  small { display:flex; align-items:center; gap:9px; color:#e4cfa9; font-size:10px; letter-spacing:.12em; text-transform:uppercase; font-weight:650; }
+  b { border-left:1px solid #a192766b; padding-left:9px; font-variant-numeric:tabular-nums; }
+  strong { display:block; margin-top:2px; color:#fff9ed; font-size:clamp(13px,1.15vw,17px); letter-spacing:-.025em; font-weight:620; }
+  @media (prefers-reduced-motion:no-preference) {
+    [data-running] svg { animation:hold 6.2s both; }
+    [data-running] path { stroke-dasharray:1; animation:trace 1s cubic-bezier(.26,.68,.32,1) both; }
+    [data-running] .event-label { animation:caption 6.2s both; }
+  }
+  @keyframes trace { from {stroke-dashoffset:1} to {stroke-dashoffset:0} }
+  @keyframes hold { 0%,100% {opacity:0} 5%,88% {opacity:1} }
+  @keyframes caption { 0%,10%,100% {opacity:0} 20%,88% {opacity:1} }
+</style>
+
+<script>
+  const layer = document.querySelector<HTMLElement>('.lunar-events');
+  if (layer) {
+    const records: string[][] = JSON.parse(layer.dataset.events!);
+    const positions = [[32,62,60,24],[70,56,43,30],[37,72,62,47],[57,45,40,21]];
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let bag: number[] = [];
+    let previous = -1;
+    let position = 0;
+    let timer = 0;
+    function show() {
+      if (!bag.length) {
+        bag = records.map((_, i) => i);
+        for (let i = bag.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [bag[i], bag[j]] = [bag[j], bag[i]];
+        }
+        if (bag.at(-1) === previous) [bag[0], bag[bag.length-1]] = [bag[bag.length-1], bag[0]];
+      }
+      previous = bag.pop()!;
+      const [topic, year, title] = records[previous];
+      const [x,y,endX,endY] = positions[position++ % positions.length];
+      const caption = layer!.querySelector<HTMLElement>('.event-label')!;
+      caption.querySelector('span')!.textContent = topic;
+      caption.querySelector('b')!.textContent = year;
+      caption.querySelector('strong')!.textContent = title;
+      caption.style.left = endX + '%';
+      caption.style.top = endY + '%';
+      layer!.querySelector('path')!.setAttribute('d', `M${x} ${y} Q${(x+endX)/2} ${endY} ${endX} ${endY}`);
+      const dot = layer!.querySelector('circle')!;
+      dot.setAttribute('cx',String(x));
+      dot.setAttribute('cy',String(y));
+      layer!.removeAttribute('data-running');
+      void layer!.offsetWidth;
+      layer!.setAttribute('data-running','');
+      timer = window.setTimeout(show,6200);
+    }
+    function sync() {
+      clearTimeout(timer);
+      layer!.removeAttribute('data-running');
+      if (!document.hidden && !motion.matches) show();
+    }
+    motion.addEventListener('change',sync);
+    document.addEventListener('visibilitychange',sync);
+    window.addEventListener('pageshow',sync);
+    window.addEventListener('pagehide',() => clearTimeout(timer));
+    if (document.readyState === 'complete') sync();
+  }
+</script>
