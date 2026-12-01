@@ -2,11 +2,11 @@
 import Layout from "../layouts/Layout.astro";
 
 const sections = [
-  { href: "/science", name: "Science", x: 23, y: 27, mobileX: 24, mobileY: 20, color: "#a8d9ff" },
-  { href: "/history", name: "History", x: 74, y: 21, mobileX: 71, mobileY: 15, color: "#ffc47e" },
-  { href: "/art", name: "Art", x: 83, y: 56, mobileX: 76, mobileY: 69, color: "#ffb7cd" },
-  { href: "/future", name: "Future", x: 67, y: 79, mobileX: 58, mobileY: 84, color: "#c9f2d4" },
-  { href: "/blog", name: "JLOG", x: 18, y: 68, mobileX: 16, mobileY: 72, color: "#f7d797" },
+  { href: "/science", name: "Science", x: 23, y: 27, mobileX: 24, mobileY: 20, color: "#dce4e9" },
+  { href: "/history", name: "History", x: 74, y: 21, mobileX: 71, mobileY: 15, color: "#eacb9d" },
+  { href: "/art", name: "Art", x: 83, y: 56, mobileX: 76, mobileY: 69, color: "#efe1ca" },
+  { href: "/future", name: "Future", x: 67, y: 79, mobileX: 58, mobileY: 84, color: "#d0d5d6" },
+  { href: "/blog", name: "JLOG", x: 18, y: 68, mobileX: 16, mobileY: 72, color: "#f4dfb7" },
 ];
 
 ---
@@ -20,9 +20,8 @@ const sections = [
 
     <nav class="constellation" aria-label="Explore Personal Atlas">
       <div class="planet" aria-hidden="true">
-        <img src="/images/surreal-ocean-planet.webp" alt="" width="670" height="663" fetchpriority="high" />
+        <img src="/images/lunar-globe.webp" alt="" width="768" height="768" fetchpriority="high" />
         <canvas class="planet-surface" aria-hidden="true"></canvas>
-        <span class="planet-current"></span>
         <span class="planet-light"></span>
       </div>
 
@@ -47,7 +46,7 @@ const sections = [
     place-items: center;
     min-height: max(380px, 100svh);
     overflow: hidden;
-    background: radial-gradient(ellipse at 49% 46%, #12182b 0%, #090e1d 52%, #030611 87%);
+    background: radial-gradient(ellipse at 49% 46%, #1b1917 0%, #100f0e 52%, #060606 87%);
   }
 
   .starfield { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
@@ -70,7 +69,7 @@ const sections = [
     left: 49%;
     top: 49%;
     width: min(40vw, 70svh, 670px);
-    aspect-ratio: 670 / 663;
+    aspect-ratio: 1;
     transform: translate(-50%, -50%);
     border-radius: 50%;
     overflow: hidden;
@@ -83,26 +82,17 @@ const sections = [
     display: block;
     width: 100%;
     height: 100%;
-    animation: tide 9s ease-in-out infinite alternate;
   }
 
   .planet-surface { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
   .planet[data-webgl] { cursor: grab; }
   .planet[data-dragging] { cursor: grabbing; }
   .planet[data-webgl] .planet-surface { opacity: 1; }
-  .planet[data-webgl] :is(img, .planet-current) { visibility: hidden; animation: none; }
+  .planet[data-webgl] img { visibility: hidden; animation: none; }
   .constellation[data-travel] .planet { transform: translate(-50%, -50%) scale(1.18); }
   .constellation[data-travel="4"] .planet { transform: translate(-50%, -50%) scale(.78); }
   .constellation[data-travel] .section-star:not([data-lit]) { opacity: .42; }
   .section-star { transition: opacity .35s ease; }
-
-  .planet-current {
-    position: absolute;
-    inset: -25%;
-    background: linear-gradient(153deg, transparent 25%, #afbbff30 43%, #fff1d34d 49%, #9db1ff26 57%, transparent 70%);
-    mix-blend-mode: screen;
-    animation: current-drift 7s ease-in-out infinite alternate;
-  }
 
   .planet-light {
     position: absolute;
@@ -137,10 +127,11 @@ const sections = [
     padding: 0 10px;
     transform: translate(-16px, -50%);
     border-radius: 9px;
-    color: #f7f5ff;
-    font: 500 clamp(.875rem, 1.3vw, 1.25rem)/1.2 system-ui, sans-serif;
+    color: var(--star);
+    font: 500 clamp(1.1rem, 1.7vw, 1.65rem)/1.15 Georgia, serif;
+    letter-spacing: .045em;
     white-space: nowrap;
-    text-shadow: 0 1px 8px #080d20;
+    text-shadow: 0 1px 3px #080807, 0 0 9px #080807, 0 0 18px #080807;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -158,34 +149,24 @@ const sections = [
     content: "";
     position: absolute;
     inset: 50% auto auto 50%;
-    width: 27px;
+    width: 17px;
     height: 1px;
     background: linear-gradient(90deg, transparent, var(--star), transparent);
     transform: translate(-50%, -50%);
   }
   .star-light::after { transform: translate(-50%, -50%) rotate(90deg); }
-  .section-star:is(:hover, :focus-visible) { color: var(--star); }
+  .section-star:is(:hover, :focus-visible) { color: #fff9eb; }
   .section-star:focus-visible { outline: 1px solid var(--star); outline-offset: 2px; }
 
   .section-star[data-lit] .star-light {
     animation: none;
-    transform: scale(1.42);
-    filter: drop-shadow(0 0 10px var(--star));
-  }
-
-  @keyframes tide {
-    from { transform: rotate(-8deg) scale(1.04); }
-    to { transform: rotate(9deg) scale(1.09); }
-  }
-
-  @keyframes current-drift {
-    from { transform: translate(-8%, -19%); opacity: .34; }
-    to { transform: translate(8%, 19%); opacity: .88; }
+    transform: scale(1.18);
+    filter: drop-shadow(0 0 6px var(--star));
   }
 
   @keyframes twinkle {
-    from { opacity: .56; transform: scale(.82); }
-    to { opacity: 1; transform: scale(1.16); }
+    from { opacity: .76; transform: scale(.94); }
+    to { opacity: 1; transform: scale(1.05); }
   }
 
   @media (max-width: 700px) {
@@ -195,8 +176,7 @@ const sections = [
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .planet img, .planet-current, .star-light { animation: none; }
-    .planet-current { display: none; }
+    .star-light { animation: none; }
     .planet, .planet-light, .connection, .section-star { transition: none; }
   }
 </style>
@@ -206,7 +186,7 @@ const sections = [
 const nav = document.querySelector<HTMLElement>('.constellation');
 const planet = nav?.querySelector<HTMLElement>('.planet');
 const surface = planet?.querySelector<HTMLCanvasElement>('.planet-surface');
-const image = planet?.querySelector<HTMLImageElement>('img');
+const image = new Image();
 const connection = nav?.querySelector<HTMLCanvasElement>('.connection');
 const lines = connection?.getContext('2d');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -233,26 +213,18 @@ const fragment = [
   '  vec3 n=vec3(p,sqrt(max(0.,1.-dot(p,p))));',
   '  vec3 world=yaw(pitch(n,turn.y),turn.x);',
   '  float longitude=atan(world.x,world.z);',
-  '  float latitudeWidth=sqrt(max(0.,1.-world.y*world.y));',
-  '  vec2 q=vec2(atan(longitude*1.33)*.70*latitudeWidth,world.y);',
-  '  q.x+=.008*sin(world.y*17.+time*1.25)*world.z;',
-  '  q.y+=.006*sin(world.x*20.-time*.95)*world.z;',
-  '  q*=min(1.,.972/max(length(q),.001));',
-  '  vec2 uv=vec2(.5)+q*vec2(.489,-.489);',
-  '  vec3 color=texture2D(painting,uv).rgb;',
-  '  float light=.67+.43*max(0.,dot(n,normalize(vec3(-.48,.55,.85))));',
-  '  color*=light;',
-  '  color=mix(color,vec3(.065,.10,.23),pow(radius,4.)*.30);',
-  '  float rim=smoothstep(.76,1.,radius)*smoothstep(-.7,.7,p.y-p.x*.4);',
-  '  color+=vec3(.18,.30,.52)*rim*.55;',
+  '  vec2 uv=vec2(.5+longitude/6.2831853,.5-asin(clamp(world.y,-1.,1.))/3.14159265);',
+  '  float daylight=max(0.,dot(n,normalize(vec3(-.79,.42,.38))));',
+  '  vec3 color=texture2D(painting,uv).rgb*(.085+1.13*pow(daylight,.72))*vec3(1.035,1.,.95);',
+  '  float rim=smoothstep(.86,1.,radius)*daylight;',
   '  float wave=0.;',
   '  if(mode<.5){float d=length(world.xy-vec2(-.26,-.14));wave=pow(max(0.,cos(d*27.-travel*15.)),10.)*(1.-smoothstep(.1,.85,d));}',
   '  else if(mode<1.5){float grid=sin(world.x*31.+world.y*13.)*sin(world.y*26.);wave=pow(max(0.,grid),6.)*smoothstep(-.8,.7,world.y);}',
   '  else if(mode<2.5){wave=.5+.5*sin(world.y*13.+world.x*9.+travel*4.);}',
   '  else if(mode<3.5){float band=world.y-.36+.14*sin(world.x*8.+travel*5.);wave=exp(-abs(band)*13.)*smoothstep(-.2,.8,world.y);}',
   '  else {wave=rim*.85;}',
-  '  color+=tint*wave*travel*.43;',
-  '  gl_FragColor=vec4(color,1.-smoothstep(.987,1.,radius));',
+  '  color+=tint*wave*travel*.12;',
+  '  gl_FragColor=vec4(color,1.-smoothstep(.997,1.,radius));',
   '}'
 ].join('\n');
 
@@ -376,9 +348,9 @@ if (nav && planet && surface && image && connection && lines) {
     lines.moveTo(ex,ey);
     lines.quadraticCurveTo((ex+sx)/2+(sy-ey)*.24,(ey+sy)/2-(sx-ex)*.24,sx,sy);
     lines.strokeStyle = color;
-    lines.lineWidth = 1.6;
+    lines.lineWidth = .9;
     lines.shadowColor = color;
-    lines.shadowBlur = 7;
+    lines.shadowBlur = 2;
     lines.stroke();
     nav.style.setProperty('--light-x', (50 + dx * reach / globe.width * 100) + '%');
     nav.style.setProperty('--light-y', (50 + dy * reach / globe.height * 100) + '%');
@@ -478,7 +450,11 @@ if (nav && planet && surface && image && connection && lines) {
   surface.addEventListener('webglcontextlost', event => { event.preventDefault(); stopGlobe(); });
   surface.addEventListener('webglcontextrestored', startGlobe);
   motion.addEventListener('change', () => {
-    if (!motion.matches) { startGlobe(); return; }
+    if (!motion.matches) {
+      if (image.src) startGlobe();
+      else image.src = '/images/lunar-regolith.webp';
+      return;
+    }
     stopGlobe();
     if (active) window.location.assign(active.href);
   });
@@ -490,8 +466,8 @@ if (nav && planet && surface && image && connection && lines) {
   window.addEventListener('pagehide', reset);
   window.addEventListener('pageshow', schedule);
   new ResizeObserver(drawLine).observe(nav);
-  if (image.complete) startGlobe();
-  else image.addEventListener('load', startGlobe, {once:true});
+  image.addEventListener('load', startGlobe, {once:true});
+  if (!motion.matches) image.src = '/images/lunar-regolith.webp';
 }
 </script>
 
@@ -514,7 +490,7 @@ function createCosmos(
   type Capture = { star: Star; angle: number; radius: number; elapsed: number; duration: number; direction: number };
   type Meteor = { x: number; y: number; elapsed: number; duration: number };
 
-  const colors = ['190,214,255', '244,231,255', '255,207,157', '166,225,244'];
+  const colors = ['210,218,225', '246,239,223', '230,204,166', '198,201,202'];
   const pointer = { x: 0, y: 0, active: false, ready: false };
   const hole = { x: 0, y: 0, visible: 0 };
   const sky = stage.querySelector<HTMLImageElement>('.starfield');
@@ -599,10 +575,10 @@ function createCosmos(
 
     const pixels = surface.getImageData(0,0,size,size);
     const palette = [
-      [[81,52,69],[219,179,137]],
-      [[17,42,88],[104,188,207]],
-      [[63,20,19],[244,149,88]],
-      [[31,33,60],[181,153,206]],
+      [[68,58,48],[209,185,153]],
+      [[39,42,44],[167,179,185]],
+      [[61,43,33],[196,151,111]],
+      [[42,43,43],[177,173,162]],
       [[28,35,47],[176,185,194]]
     ][kind];
     for (let y=0;y<size;y++) {
@@ -626,7 +602,7 @@ function createCosmos(
         for (let channel=0;channel<3;channel++) {
           const [dark,light]=palette;
           const color = (dark[channel]+(light[channel]-dark[channel])*tint)*luminosity+
-            rim*[31,52,76][channel];
+            rim*[43,45,47][channel];
           pixels.data[offset+channel] = color*alpha+pixels.data[offset+channel]*(1-alpha);
         }
         pixels.data[offset+3] = Math.round(255*(alpha+(pixels.data[offset+3]/255)*(1-alpha)));
@@ -663,13 +639,13 @@ function createCosmos(
 
   function drawSun(x: number, y: number, radius: number) {
     const activity = .92+Math.sin(elapsed*.8)*.08;
-    amber(x,y,radius*6.3,'237,113,63',.20*activity);
-    amber(x,y,radius*3.7,'255,169,84',.39*activity);
+    amber(x,y,radius*6.3,'198,160,103',.20*activity);
+    amber(x,y,radius*3.7,'238,201,146',.39*activity);
     const disk = ctx.createRadialGradient(x-radius*.25,y-radius*.28,radius*.1,x,y,radius);
     disk.addColorStop(0,'#fffce2');
     disk.addColorStop(.68,'#ffdd9e');
-    disk.addColorStop(.87,'#ffb263');
-    disk.addColorStop(1,'#db5d39');
+    disk.addColorStop(.87,'#efd5a4');
+    disk.addColorStop(1,'#c09c65');
     ctx.fillStyle = disk;
     ctx.beginPath();
     ctx.arc(x,y,radius,0,Math.PI*2);
@@ -883,16 +859,16 @@ function createCosmos(
     const x = meteor.x-230*p, y = meteor.y+93*p;
     const alpha = Math.sin(Math.PI*p)*.78;
     const tail = ctx.createLinearGradient(x+98,y-40,x,y);
-    tail.addColorStop(0,'rgba(132,157,255,0)');
-    tail.addColorStop(.75,'rgba(161,206,255,'+alpha*.47+')');
-    tail.addColorStop(1,'rgba(227,244,255,'+alpha+')');
+    tail.addColorStop(0,'rgba(154,150,144,0)');
+    tail.addColorStop(.75,'rgba(218,204,179,'+alpha*.47+')');
+    tail.addColorStop(1,'rgba(249,242,223,'+alpha+')');
     ctx.strokeStyle = tail;
     ctx.lineWidth = 1.45;
     ctx.beginPath();
     ctx.moveTo(x+98,y-40);
     ctx.lineTo(x,y);
     ctx.stroke();
-    amber(x,y,7,'170,208,255',alpha*.53);
+    amber(x,y,7,'225,215,192',alpha*.53);
   }
 
   function drawCaptured() {
@@ -906,7 +882,7 @@ function createCosmos(
     const width = Math.max(1.1,capture.star.size*1.35)*(2.03-p*1.53);
     const alpha = hole.visible*(1-Math.max(0,(p-.88)/.12));
     const tail = ctx.createLinearGradient(x+dx*stretch,y+dy*stretch,x-dx*width,y-dy*width);
-    tail.addColorStop(0,'rgba(255,123,172,0)');
+    tail.addColorStop(0,'rgba(225,191,146,0)');
     tail.addColorStop(.56,'rgba('+capture.star.color+','+alpha*.73+')');
     tail.addColorStop(1,'rgba(255,244,224,'+alpha+')');
     ctx.strokeStyle = tail;
@@ -925,8 +901,8 @@ function createCosmos(
     const {x,y,visible} = hole;
     const radius = horizon();
     const pulse = capture ? Math.pow(capture.elapsed/capture.duration,4) : 0;
-    amber(x-radius*.44,y-radius*.2,radius*2.3,'29,149,186',visible*(.22+pulse*.12));
-    amber(x+radius*.46,y+radius*.43,radius*2.19,'229,87,46',visible*(.15+pulse*.25));
+    amber(x-radius*.44,y-radius*.2,radius*2.3,'158,164,168',visible*(.22+pulse*.12));
+    amber(x+radius*.46,y+radius*.43,radius*2.19,'186,146,98',visible*(.15+pulse*.25));
     ctx.save();
     ctx.translate(x,y);
     ctx.globalAlpha = visible;
@@ -945,8 +921,8 @@ function createCosmos(
       const distance = radius*(.998+hash(ring,44)*.65);
       const from = seed*Math.PI*2+(ring%2 ? 1 : -.46)*elapsed*.16;
       const alpha = (.09+shade*.29)*Math.exp(-(distance/radius-1)*2.9);
-      const tint = Math.sin(from+.28)>.12 ? (shade>.68?'255,187,115':'215,106,85') :
-        (shade>.73?'199,237,243':'65,167,195');
+      const tint = Math.sin(from+.28)>.12 ? (shade>.68?'243,213,163':'195,157,111') :
+        (shade>.73?'222,226,224':'151,159,164');
       ctx.strokeStyle = 'rgba('+tint+','+alpha+')';
       ctx.lineWidth = .25 + shade*1.15;
       ctx.beginPath();
@@ -958,7 +934,7 @@ function createCosmos(
     ctx.beginPath();
     ctx.arc(0,0,radius*1.042,3.06,5.56);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,173,120,.44)';
+    ctx.strokeStyle = 'rgba(227,192,145,.44)';
     ctx.beginPath();
     ctx.arc(0,0,radius*1.051,.04,2.12);
     ctx.stroke();
