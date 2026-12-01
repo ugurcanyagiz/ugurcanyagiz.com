@@ -9,18 +9,12 @@ const sections = [
   { href: "/blog", name: "JLOG", x: 18, y: 68, mobileX: 16, mobileY: 72, color: "#f7d797" },
 ];
 
-const stars = Array.from({ length: 72 }, (_, i) => ({
-  x: (i * 137.508 + 31) % 100,
-  y: (i * i * 17.137 + i * 11.73 + 8) % 100,
-  opacity: 0.13 + (i % 7) * 0.07,
-}));
 ---
 
 <Layout title="Ugurcan Yagiz — Personal Atlas" description="Science, History, Art, Future and JLOG by Ugurcan Yagiz." hideChrome>
   <div class="ocean-home">
-    <div class="starfield" aria-hidden="true">
-      {stars.map(({ x, y, opacity }) => <i style={`--x:${x}%;--y:${y}%;--opacity:${opacity}`}></i>)}
-    </div>
+    <img class="starfield" src="/images/milky-way-starfield.webp" width="1536" height="1024"
+      fetchpriority="high" alt="" />
 
     <canvas class="cosmos" aria-hidden="true"></canvas>
 
@@ -56,20 +50,10 @@ const stars = Array.from({ length: 72 }, (_, i) => ({
     background: radial-gradient(ellipse at 49% 46%, #12182b 0%, #090e1d 52%, #030611 87%);
   }
 
-  .starfield { position: absolute; inset: 0; pointer-events: none; }
-  .starfield i {
-    position: absolute;
-    left: var(--x);
-    top: var(--y);
-    width: 1px;
-    height: 1px;
-    border-radius: 50%;
-    background: #e6e2f7;
-    opacity: var(--opacity);
-  }
+  .starfield { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 
   .cosmos { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .ocean-home[data-cosmos] .starfield { visibility: hidden; }
+
 
   .constellation {
     position: relative;
@@ -533,8 +517,7 @@ function createCosmos(
   const colors = ['190,214,255', '244,231,255', '255,207,157', '166,225,244'];
   const pointer = { x: 0, y: 0, active: false, ready: false };
   const hole = { x: 0, y: 0, visible: 0 };
-  const nebula = document.createElement('canvas');
-  const gas = nebula.getContext('2d');
+  const sky = stage.querySelector<HTMLImageElement>('.starfield');
   const stars: Star[] = [];
   const worlds = [0,1,2,3,4].map(paintWorld);
   let capture: Capture | null = null;
@@ -592,7 +575,6 @@ function createCosmos(
 
 
   function paintWorld(kind: number) {
-    if (!gas) return null;
     const sprite = document.createElement('canvas');
     const surface = sprite.getContext('2d');
     if (!surface) return null;
@@ -746,62 +728,19 @@ function createCosmos(
     drawWorld(3,width*(.907-drift*.004),height*(small ? .23 : .231),scale*(small ? .66 : .54));
   }
 
-  function paintNebula() {
-    if (!gas) return;
-    nebula.width = width > 660 ? 680 : 350;
-    nebula.height = Math.max(250, Math.min(900,Math.round(nebula.width*height/width)));
-    const w = nebula.width, h = nebula.height;
-    const image = gas.createImageData(w,h);
-    const data = image.data;
-    const clamp = (n: number) => Math.max(0,Math.min(1,n));
-    for (let j=0;j<h;j++) {
-      const y = j/(h-1);
-      for (let i=0;i<w;i++) {
-        const x = i/(w-1);
-        const a = cloud(x*4+2,y*4+5);
-        const b = cloud(x*5+12,y*5+8);
-        const dust = cloud(x*9+(b-.5)*3.8,y*8+(a-.5)*4.1);
-        const fine = noise(x*66+b*3,y*62+a*4);
-        const diagonal = y - (.85-x*.65 + Math.sin(x*7.1)*.083 + (a-.49)*.49);
-        const secondary = y - (.14+x*.58 + (b-.48)*.43);
-        const ridge = Math.exp(-Math.abs(diagonal)*8.5);
-        const veil = Math.exp(-Math.abs(secondary)*8)*.64;
-        const darkLane = .44 + .56*clamp((Math.abs(diagonal+.028)+(dust-.5)*.13)*15);
-        const structure = Math.pow(clamp(dust*1.22+fine*.18-.26),1.64);
-        const filaments = Math.pow(1-Math.abs(2*dust-1),7)*ridge*.11;
-        const ionizedGas = Math.pow(Math.max(0,dust-.43),2.1)*veil*.64;
-        const intensity = (ridge*darkLane+veil*.74)*structure + filaments + ionizedGas + .065*b;
-        const frontQuiet = .69+.31*clamp(Math.hypot((x-.5)*2,(y-.5)*1.4));
-        const warm = clamp((x-.36)*1.29 + (a-.45)*.87);
-        const blue = clamp((b-.24)*2.03);
-        const fleck = hash(i,j)*1.9;
-        const offset=(j*w+i)*4;
-        data[offset] = 5+intensity*frontQuiet*(37+warm*225+blue*24)+fleck;
-        data[offset+1] = 9+intensity*frontQuiet*(191-warm*109+blue*21)+fleck;
-        data[offset+2] = 20+intensity*frontQuiet*(203+blue*70-warm*64)+fleck;
-        data[offset+3] = 255;
-      }
-    }
-    gas.putImageData(image,0,0);
-
-  }
-
-  function drawNebula() {
-    if (!gas) return;
-    const shiftX = Math.sin(elapsed*.075)*14+(pointer.ready ? (hole.x/width-.5)*13 : 0);
-    const shiftY = Math.cos(elapsed*.064)*10+(pointer.ready ? (hole.y/height-.5)*8 : 0);
-    const left = -22+shiftX, top = -18+shiftY;
-    const imageWidth = width+44, imageHeight = height+36;
-    ctx.drawImage(nebula,left,top,imageWidth,imageHeight);
-    if (hole.visible < .018) return;
-
+  function drawLensedSky() {
+    if (hole.visible < .018 || !sky?.complete || !sky.naturalWidth) return;
+    // Match the centered object-fit crop of the background beneath the canvas.
+    const scale = Math.max(width / sky.naturalWidth, height / sky.naturalHeight);
+    const left = (width - sky.naturalWidth * scale) / 2;
+    const top = (height - sky.naturalHeight * scale) / 2;
     const radius = horizon();
     const outer = radius*3.25;
     const tile = outer+radius*.5;
-    const sourceLeft = (hole.x-tile-left)/imageWidth*nebula.width;
-    const sourceTop = (hole.y-tile-top)/imageHeight*nebula.height;
-    const sourceWidth = tile*2/imageWidth*nebula.width;
-    const sourceHeight = tile*2/imageHeight*nebula.height;
+    const sourceLeft = (hole.x - tile - left) / scale;
+    const sourceTop = (hole.y - tile - top) / scale;
+    const sourceWidth = tile * 2 / scale;
+    const sourceHeight = sourceWidth;
     ctx.save();
     ctx.translate(hole.x,hole.y);
     for (let ring=8;ring>=0;ring--) {
@@ -814,7 +753,7 @@ function createCosmos(
       ctx.rotate(-bend*1.65);
       ctx.scale(1+bend*.83,1+bend*.83);
       ctx.globalAlpha = hole.visible*.46;
-      ctx.drawImage(nebula,sourceLeft,sourceTop,sourceWidth,sourceHeight,-tile,-tile,tile*2,tile*2);
+      ctx.drawImage(sky,sourceLeft,sourceTop,sourceWidth,sourceHeight,-tile,-tile,tile*2,tile*2);
       ctx.restore();
     }
     ctx.restore();
@@ -831,11 +770,10 @@ function createCosmos(
     canvas.width = Math.round(w*dpr);
     canvas.height = Math.round(h*dpr);
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
-    const count = Math.max(690,Math.min(1730,Math.round(w*h/730)));
+    const count = Math.max(70,Math.min(220,Math.round(w*h/5500)));
     while (stars.length < count) stars.push(star());
     if (stars.length > count) stars.length = count;
     if (capture && !stars.includes(capture.star)) capture = null;
-    paintNebula();
     schedule();
   }
 
@@ -1036,7 +974,7 @@ function createCosmos(
     if (width && height) {
       moveHole(dt);
       ctx.clearRect(0,0,width,height);
-      drawNebula();
+      drawLensedSky();
       drawSystem();
       drawStars();
       drawMeteor(dt);
@@ -1059,11 +997,9 @@ function createCosmos(
   function applyMotion() {
     if (reducedMotion.matches) {
       stop();
-      stage.removeAttribute('data-cosmos');
-        ctx.clearRect(0,0,width,height);
+      ctx.clearRect(0,0,width,height);
       return;
     }
-    stage.dataset.cosmos = '';
     schedule();
   }
 
