@@ -615,9 +615,9 @@ function createCosmos(
   function paintScene() {
     if (!width || !height) return;
     ctx.clearRect(0,0,width,height);
+    drawCosmicEvent(ctx,elapsed,width,height);
     drawStars();
     drawSystem();
-    drawCosmicEvent(ctx,elapsed,width,height);
   }
 
   function draw(time: number) {
