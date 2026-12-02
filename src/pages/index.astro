@@ -33,8 +33,6 @@ const sections = [
         <span class="planet-light"></span>
       </div>
 
-      <canvas class="connection" aria-hidden="true"></canvas>
-
       <LunarEvents />
       <nav class="category-menu" aria-label="Explore Personal Atlas">
       {sections.map(({ href, name, color }) => (
@@ -124,17 +122,7 @@ const sections = [
     transition: opacity .16s ease;
   }
 
-  .connection {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity .16s ease;
-  }
-
-  .constellation[data-active] :is(.connection, .planet-light) { opacity: 1; }
+  .constellation[data-active] .planet-light { opacity: 1; }
 
   .category-menu {
     position:absolute; left:8%; top:47%; transform:translateY(-50%); display:grid;
@@ -194,7 +182,7 @@ const sections = [
   }
   @media (prefers-reduced-motion: reduce) {
     .star-light { animation: none; }
-    .planet, .planet-light, .connection, .section-star { transition: none; }
+    .planet, .planet-light, .section-star { transition: none; }
   }
 </style>
 
@@ -204,8 +192,6 @@ const nav = document.querySelector<HTMLElement>('.constellation');
 const planet = nav?.querySelector<HTMLElement>('.planet');
 const surface = planet?.querySelector<HTMLCanvasElement>('.planet-surface');
 const image = new Image();
-const connection = nav?.querySelector<HTMLCanvasElement>('.connection');
-const lines = connection?.getContext('2d');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const vertex = [
@@ -313,7 +299,7 @@ function makeGlobe(canvas: HTMLCanvasElement, source: HTMLImageElement) {
   };
 }
 
-if (nav && planet && surface && image && connection && lines) {
+if (nav && planet && surface && image) {
   const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('.section-star'));
   const moves = [[-.40,.20],[.51,.18],[.63,-.12],[.27,-.40],[-.33,-.26]];
   let renderer: ReturnType<typeof makeGlobe> = null;
@@ -334,7 +320,7 @@ if (nav && planet && surface && image && connection && lines) {
 
   const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
-  function drawLine() {
+  function updatePlanetLight() {
     const link = active ?? hover ?? focus;
     if (link !== lit) {
       lit?.removeAttribute('data-lit');
@@ -342,7 +328,7 @@ if (nav && planet && surface && image && connection && lines) {
       lit = link;
     }
     const star = link?.querySelector('.star-light');
-    if (!nav || !connection || !lines || !planet) return;
+    if (!nav || !planet) return;
     if (!link || !star) { nav.removeAttribute('data-active'); return; }
     const bounds = nav.getBoundingClientRect();
     const globe = planet.getBoundingClientRect();
@@ -355,24 +341,7 @@ if (nav && planet && surface && image && connection && lines) {
     const length = Math.hypot(dx / globe.width, dy / globe.height);
     if (!length) return;
     const reach = Math.min(1, .5 / length);
-    const ex = cx + dx * reach, ey = cy + dy * reach;
     const color = link.style.getPropertyValue('--star');
-    const density = Math.min(devicePixelRatio || 1, 2);
-    const w = Math.round(bounds.width * density), h = Math.round(bounds.height * density);
-    if (connection.width !== w || connection.height !== h) {
-      connection.width = w;
-      connection.height = h;
-    }
-    lines.setTransform(density,0,0,density,0,0);
-    lines.clearRect(0,0,bounds.width,bounds.height);
-    lines.beginPath();
-    lines.moveTo(ex,ey);
-    lines.quadraticCurveTo((ex+sx)/2+(sy-ey)*.24,(ey+sy)/2-(sx-ex)*.24,sx,sy);
-    lines.strokeStyle = color;
-    lines.lineWidth = .9;
-    lines.shadowColor = color;
-    lines.shadowBlur = 2;
-    lines.stroke();
     nav.style.setProperty('--light-x', (50 + dx * reach / globe.width * 100) + '%');
     nav.style.setProperty('--light-y', (50 + dy * reach / globe.height * 100) + '%');
     nav.style.setProperty('--orbit-color', color);
@@ -396,7 +365,7 @@ if (nav && planet && surface && image && connection && lines) {
       const tint = [(rgb>>16)/255,((rgb>>8)&255)/255,(rgb&255)/255];
       const idle = drag || active ? 0 : Math.sin(now/4400)*.09;
       renderer?.(x+idle,y,(now/1000)%120,amount,index,tint);
-      if (active) drawLine();
+      if (active) updatePlanetLight();
     }
     if (renderer || active) schedule();
   }
@@ -426,7 +395,7 @@ if (nav && planet && surface && image && connection && lines) {
     drag = null;
     nav?.removeAttribute('data-travel');
     planet?.removeAttribute('data-dragging');
-    drawLine();
+    updatePlanetLight();
   }
 
   function closePanel() {
@@ -440,11 +409,11 @@ if (nav && planet && surface && image && connection && lines) {
   });
   for (const [index, link] of links.entries()) {
     link.addEventListener('pointerenter', event => {
-      if (event.pointerType !== 'touch') { hover = link; drawLine(); }
+      if (event.pointerType !== 'touch') { hover = link; updatePlanetLight(); }
     });
-    link.addEventListener('pointerleave', () => { hover = null; drawLine(); });
-    link.addEventListener('focus', () => { focus = link; drawLine(); });
-    link.addEventListener('blur', () => { focus = null; drawLine(); });
+    link.addEventListener('pointerleave', () => { hover = null; updatePlanetLight(); });
+    link.addEventListener('focus', () => { focus = link; updatePlanetLight(); });
+    link.addEventListener('blur', () => { focus = null; updatePlanetLight(); });
     link.addEventListener('click', event => {
       if (event.defaultPrevented || event.button !== 0 ||
           event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -458,7 +427,7 @@ if (nav && planet && surface && image && connection && lines) {
       active = link;
       nav.dataset.travel = String(index);
       flight = performance.now();
-      drawLine();
+      updatePlanetLight();
       schedule();
 
     });
@@ -501,7 +470,7 @@ if (nav && planet && surface && image && connection && lines) {
   });
   window.addEventListener('pagehide', reset);
   window.addEventListener('pageshow', schedule);
-  new ResizeObserver(drawLine).observe(nav);
+  new ResizeObserver(updatePlanetLight).observe(nav);
   image.addEventListener('load', startGlobe, {once:true});
   if (!motion.matches) image.src = '/images/lunar-regolith.webp';
 }
