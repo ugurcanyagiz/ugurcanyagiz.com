@@ -477,6 +477,8 @@ if (nav && planet && surface && image) {
 </script>
 
 <script>
+import { drawCosmicEvent } from "../lib/cosmic-events";
+
 const home = document.querySelector<HTMLElement>('.ocean-home');
 const canvas = home?.querySelector<HTMLCanvasElement>('.cosmos');
 const context = canvas?.getContext('2d');
@@ -490,14 +492,10 @@ function createCosmos(
   ctx: CanvasRenderingContext2D,
 ) {
   type Star = { x: number; y: number; size: number; depth: number; phase: number; color: string };
-  type Meteor = { x: number; y: number; elapsed: number; duration: number };
-
   const colors = ['210,218,225', '246,239,223', '230,204,166', '198,201,202'];
   const stars: Star[] = [];
-  const worlds = [0,1,2,3,4].map(paintWorld);
-  let meteor: Meteor | null = null;
   let width = 0, height = 0;
-  let elapsed = 0, nextMeteor = 2.4;
+  let elapsed = 1.2;
   let frame = 0, lastFrame = 0;
   let suspended = false;
 
@@ -525,178 +523,56 @@ function createCosmos(
   }
 
 
-  function hash(x: number, y: number) {
-    let n = Math.imul(x + 871, 374761393) ^ Math.imul(y - 913, 668265263);
-    n = Math.imul(n ^ (n >>> 13), 1274126177);
-    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
-  }
+  // Disc cutouts from NASA Science's planetary portraits, in heliocentric order.
+  // Source: https://science.nasa.gov/solar-system/planets/
+  // Mercury (MESSENGER PIA15162), Venus (Mariner 10 PIA23791), Earth (Apollo 17),
+  // Mars (NASA full-globe portrait), Jupiter (Juno PIA22946), Saturn (Cassini PIA21345),
+  // Uranus (PIA18182) and Neptune (Voyager 2 PIA01492). Orbits are illustrative.
+  const portraits = new Image();
+  portraits.addEventListener('load', () => { if (reducedMotion.matches) paintScene(); });
+  portraits.src = '/images/solar-worlds.webp';
+  const orbits = [
+    {distance:.15, size:.039, speed:.38}, {distance:.24, size:.060, speed:.28},
+    {distance:.33, size:.065, speed:.22}, {distance:.43, size:.051, speed:.16},
+    {distance:.57, size:.165, speed:.088}, {distance:.72, size:.215, speed:.065},
+    {distance:.85, size:.094, speed:.046}, {distance:1, size:.092, speed:.033},
+  ];
 
-  function noise(x: number, y: number) {
-    const ix = Math.floor(x), iy = Math.floor(y);
-    const xf = x - ix, yf = y - iy;
-    const u = xf*xf*(3-2*xf), v = yf*yf*(3-2*yf);
-    const a = hash(ix,iy), b = hash(ix,iy+1);
-    return (a+(hash(ix+1,iy)-a)*u)*(1-v) + (b+(hash(ix+1,iy+1)-b)*u)*v;
-  }
-
-  function cloud(x: number, y: number) {
-    return noise(x,y)*.52 + noise(x*2.08+9,y*2.08+12)*.26 +
-      noise(x*4.31-4,y*4.31+19)*.14 + noise(x*9.27+18,y*9.27-17)*.08;
-  }
-
-
-  function paintWorld(kind: number) {
-    const sprite = document.createElement('canvas');
-    const surface = sprite.getContext('2d');
-    if (!surface) return null;
-    const size = 144;
-    const center = size/2;
-    const radius = kind===0 ? 37 : 56;
-    sprite.width = sprite.height = size;
-
-    if (kind===0) {
-      surface.save();
-      surface.translate(center,center);
-      surface.rotate(-.37);
-      for (let i=0;i<12;i++) {
-        surface.beginPath();
-        surface.ellipse(0,0,46+i*1.59,11+i*.38,0,Math.PI,Math.PI*2);
-        surface.strokeStyle = 'rgba(191,161,161,'+(.12+hash(i,26)*.30)+')';
-        surface.lineWidth = .64+hash(i,73)*.68;
-        surface.stroke();
-      }
-      surface.restore();
-    }
-
-    const pixels = surface.getImageData(0,0,size,size);
-    const palette = [
-      [[68,58,48],[209,185,153]],
-      [[39,42,44],[167,179,185]],
-      [[61,43,33],[196,151,111]],
-      [[42,43,43],[177,173,162]],
-      [[28,35,47],[176,185,194]]
-    ][kind];
-    for (let y=0;y<size;y++) {
-      for (let x=0;x<size;x++) {
-        const nx = (x+.5-center)/radius, ny = (center-y-.5)/radius;
-        const distance = Math.hypot(nx,ny);
-        if (distance>=1.015) continue;
-        const nz = Math.sqrt(Math.max(0,1-distance*distance));
-        const longitude = Math.atan2(nx,nz);
-        const latitude = Math.asin(Math.max(-1,Math.min(1,ny)));
-        const details = cloud(longitude*4+kind*17,latitude*5+kind*21);
-        const small = cloud(longitude*10+kind,latitude*12+10);
-        const bands = .5+.5*Math.sin(latitude*(kind===0?42:28)+details*2.7);
-        const land = kind>1 ? details*.79+small*.21 : bands*.24+details*.76;
-        const tint = Math.max(0,Math.min(1,(land-.31)*2.35));
-        const day = Math.max(0,-nx*.61+ny*.36+nz*.69);
-        const luminosity = .17+.92*Math.pow(day,.83);
-        const rim = Math.pow(distance,11)*day;
-        const alpha = Math.max(0,Math.min(1,(1.011-distance)*radius));
-        const offset = (y*size+x)*4;
-        for (let channel=0;channel<3;channel++) {
-          const [dark,light]=palette;
-          const color = (dark[channel]+(light[channel]-dark[channel])*tint)*luminosity+
-            rim*[43,45,47][channel];
-          pixels.data[offset+channel] = color*alpha+pixels.data[offset+channel]*(1-alpha);
-        }
-        pixels.data[offset+3] = Math.round(255*(alpha+(pixels.data[offset+3]/255)*(1-alpha)));
-      }
-    }
-    surface.putImageData(pixels,0,0);
-
-    if (kind===0) {
-      surface.save();
-      surface.translate(center,center);
-      surface.rotate(-.37);
-      for (let i=0;i<12;i++) {
-        surface.strokeStyle = 'rgba(230,184,148,'+(.15+hash(i,28)*.37)+')';
-        surface.lineWidth = .64+hash(i,73)*.68;
-        surface.beginPath();
-        surface.ellipse(0,0,46+i*1.59,11+i*.38,0,0,Math.PI);
-        surface.stroke();
-      }
-      surface.restore();
-    }
-    return sprite;
-  }
-
-  function drawWorld(kind: number, x: number, y: number, size: number, angle = 0) {
-    const sprite = worlds[kind];
-    if (!sprite) return;
-    if (!angle) { ctx.drawImage(sprite,x-size/2,y-size/2,size,size); return; }
-    ctx.save();
-    ctx.translate(x,y);
-    ctx.rotate(angle);
-    ctx.drawImage(sprite,-size/2,-size/2,size,size);
-    ctx.restore();
-  }
-
-  function drawSun(x: number, y: number, radius: number) {
-    const activity = .92+Math.sin(elapsed*.8)*.08;
-    amber(x,y,radius*6.3,'198,160,103',.20*activity);
-    amber(x,y,radius*3.7,'238,201,146',.39*activity);
-    const disk = ctx.createRadialGradient(x-radius*.25,y-radius*.28,radius*.1,x,y,radius);
-    disk.addColorStop(0,'#fffce2');
-    disk.addColorStop(.68,'#ffdd9e');
-    disk.addColorStop(.87,'#efd5a4');
-    disk.addColorStop(1,'#c09c65');
-    ctx.fillStyle = disk;
-    ctx.beginPath();
-    ctx.arc(x,y,radius,0,Math.PI*2);
-    ctx.fill();
-    for (let i=0;i<9;i++) {
-      const phase = i*2.39996+elapsed*.059;
-      const distance = radius*(.22+hash(i,719)*.62);
-      const px=x+Math.cos(phase)*distance, py=y+Math.sin(phase)*distance;
-      ctx.fillStyle = 'rgba(173,68,32,'+(.10+hash(i,2)*.17)+')';
-      ctx.fillRect(px,py,radius*.18,radius*.12);
-    }
+  function portrait(index:number, x:number, y:number, size:number) {
+    if (!portraits.complete || !portraits.naturalWidth) return;
+    ctx.drawImage(portraits,index%4*256,Math.floor(index/4)*256,256,256,x-size/2,y-size/2,size,size);
   }
 
   function drawSystem() {
-    const small = width <= 650;
-    const x = width*(small ? .78 : .882);
-    const y = height*(small ? .921 : .782);
-    const scale = Math.min(small ? 45 : 120, width*(small ? .118 : .095),height*(small ? .073 : .165));
-    const tilt = -.29;
-    const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
-    const bodies = [
-      {kind:2, phase:2.04, distance:.39, speed:.48, size:.15},
-      {kind:1, phase:4.32, distance:.72, speed:.31, size:.24},
-      {kind:0, phase:.56, distance:1, speed:.205, size:.35}
-    ].map(body => {
-      const a = body.phase + elapsed*body.speed;
-      const orbitX = Math.cos(a)*scale*body.distance;
-      const orbitY = Math.sin(a)*scale*body.distance*.44;
-      return {...body, orbitY, x:x+orbitX*cosTilt-orbitY*sinTilt, y:y+orbitX*sinTilt+orbitY*cosTilt};
-    });
-    for (const body of bodies) {
-      ctx.strokeStyle = 'rgba(194,179,159,.15)';
-      ctx.lineWidth = .62;
-      ctx.beginPath();
-      ctx.ellipse(x,y,scale*body.distance,scale*body.distance*.44,tilt,0,Math.PI*2);
-      ctx.stroke();
-    }
-    const moonAngle = elapsed*.91+1.2;
-    const showBody = (body: typeof bodies[number]) => {
-      const size = body.size*scale*(1+body.orbitY/scale*.10);
-      if (body.kind===1 && Math.sin(moonAngle)<0) {
-        drawWorld(4,body.x+Math.cos(moonAngle)*size*.79,body.y+Math.sin(moonAngle)*size*.37,size*.27);
-      }
-      const lightAngle = Math.atan2(y-body.y,x-body.x)+2.61;
-      drawWorld(body.kind,body.x,body.y,size,body.kind===0 ? 0 : lightAngle);
-      if (body.kind===1 && Math.sin(moonAngle)>=0) {
-        drawWorld(4,body.x+Math.cos(moonAngle)*size*.79,body.y+Math.sin(moonAngle)*size*.37,size*.27);
-      }
+    const small = width<=700;
+    const x=width*(small ? .77 : .855), y=height*(small ? .115 : .84);
+    const radius=Math.min(width*(small ? .195 : .138),height*.19,205);
+    ctx.save();
+    ctx.translate(x,y);ctx.rotate(-.24);
+    const place = (index:number,front:boolean) => {
+      const body=orbits[index];
+      const angle=index*2.39996+elapsed*body.speed;
+      const z=Math.sin(angle);
+      if ((z>=0)!==front) return;
+      portrait(index,Math.cos(angle)*radius*body.distance,z*radius*body.distance*.39,
+        Math.max(2.8,radius*body.size));
     };
-    for (const body of bodies) if (body.orbitY<0) showBody(body);
-    drawSun(x,y,Math.max(5,scale*.091));
-    for (const body of bodies) if (body.orbitY>=0) showBody(body);
+    for(let i=0;i<orbits.length;i++) {
+      const r=radius*orbits[i].distance;
+      ctx.strokeStyle='rgba(211,204,182,.19)';ctx.lineWidth=.65;
+      ctx.beginPath();ctx.ellipse(0,0,r,r*.39,0,0,Math.PI*2);ctx.stroke();
+    }
+    orbits.forEach((_,i)=>place(i,false));
+    const sun=Math.max(3,radius*.048);
+    amber(0,0,sun*5,'245,183,99',.35);
+    const disk=ctx.createRadialGradient(-sun*.15,-sun*.19,0,0,0,sun);
+    disk.addColorStop(0,'#fffde6');disk.addColorStop(.8,'#ffdc8e');disk.addColorStop(1,'#d99454');
+    ctx.fillStyle=disk;ctx.beginPath();ctx.arc(0,0,sun,0,Math.PI*2);ctx.fill();
+    orbits.forEach((_,i)=>place(i,true));
+    ctx.restore();
 
-    const drift = Math.sin(elapsed*.17);
-    drawWorld(0,width*(.098+drift*.006),height*(small ? .69 : .79),scale*(small ? 1.37 : .93));
-    drawWorld(3,width*(.907-drift*.004),height*(small ? .23 : .231),scale*(small ? .66 : .54));
+    portrait(5,width*.14,height*(small ? .70 : .81),Math.min(width*.17,height*.17,195));
+    portrait(4,width*.915,height*(small ? .63 : .20),Math.min(width*.10,height*.115,108));
   }
 
   function resize() {
@@ -711,7 +587,8 @@ function createCosmos(
     const count = Math.max(70,Math.min(220,Math.round(w*h/5500)));
     while (stars.length < count) stars.push(star());
     if (stars.length > count) stars.length = count;
-    schedule();
+    if (reducedMotion.matches) paintScene();
+    else schedule();
   }
 
   function drawStars() {
@@ -735,31 +612,12 @@ function createCosmos(
     }
   }
 
-  function drawMeteor(dt: number) {
-    if (!meteor && elapsed >= nextMeteor) {
-      meteor = {x:width*(.17+Math.random()*.78),y:height*(.08+Math.random()*.37),elapsed:0,duration:.94+Math.random()*.43};
-    }
-    if (!meteor) return;
-    meteor.elapsed += dt;
-    const p = meteor.elapsed/meteor.duration;
-    if (p >= 1) {
-      meteor = null;
-      nextMeteor = elapsed + 3.4 + Math.random()*4.1;
-      return;
-    }
-    const x = meteor.x-230*p, y = meteor.y+93*p;
-    const alpha = Math.sin(Math.PI*p)*.78;
-    const tail = ctx.createLinearGradient(x+98,y-40,x,y);
-    tail.addColorStop(0,'rgba(154,150,144,0)');
-    tail.addColorStop(.75,'rgba(218,204,179,'+alpha*.47+')');
-    tail.addColorStop(1,'rgba(249,242,223,'+alpha+')');
-    ctx.strokeStyle = tail;
-    ctx.lineWidth = 1.45;
-    ctx.beginPath();
-    ctx.moveTo(x+98,y-40);
-    ctx.lineTo(x,y);
-    ctx.stroke();
-    amber(x,y,7,'225,215,192',alpha*.53);
+  function paintScene() {
+    if (!width || !height) return;
+    ctx.clearRect(0,0,width,height);
+    drawStars();
+    drawSystem();
+    drawCosmicEvent(ctx,elapsed,width,height);
   }
 
   function draw(time: number) {
@@ -768,12 +626,7 @@ function createCosmos(
     if (lastFrame && time-lastFrame < 29) { schedule(); return; }
     lastFrame = time;
     elapsed += dt;
-    if (width && height) {
-      ctx.clearRect(0,0,width,height);
-      drawSystem();
-      drawStars();
-      drawMeteor(dt);
-    }
+    paintScene();
     schedule();
   }
 
@@ -790,7 +643,7 @@ function createCosmos(
   function applyMotion() {
     if (reducedMotion.matches) {
       stop();
-      ctx.clearRect(0,0,width,height);
+      paintScene();
       return;
     }
     schedule();
