@@ -28,12 +28,13 @@ const sections = [
 
     <div class="constellation">
       <div class="planet" aria-hidden="true">
-        <img src="/images/lunar-globe.webp" alt="" width="768" height="768" fetchpriority="high" />
+        <img src="/images/trappist-1e-globe.webp" alt="" width="768" height="768" fetchpriority="high" />
         <canvas class="planet-surface" aria-hidden="true"></canvas>
         <span class="planet-light"></span>
       </div>
 
       <LunarEvents />
+      <a class="world-credit" href="https://science.nasa.gov/missions/webb/nasa-webb-looks-at-earth-sized-habitable-zone-exoplanet-trappist-1-e/">TRAPPIST-1 e <span>Artist’s concept</span></a>
       <nav class="category-menu" aria-label="Explore Personal Atlas">
       {sections.map(({ href, name, color }) => (
         <a class="section-star" href={href}
@@ -96,6 +97,14 @@ const sections = [
     transition: transform .48s cubic-bezier(.23,.73,.19,1);
   }
 
+  .world-credit {
+    position:absolute; left:var(--moon-x); top:calc(var(--moon-y) + var(--moon-size)/2 + 8px);
+    transform:translateX(-50%); white-space:nowrap; color:#fff1d9; text-decoration:none;
+    padding:5px 9px; border-radius:5px; background:#100e0bd9;
+    font:600 12px/1.3 Atlas Manrope,system-ui,sans-serif; letter-spacing:.045em;
+  }
+  .world-credit span {color:#d1c8b9;margin-left:.55em;font-weight:450;}
+  .constellation[data-travel] .world-credit {visibility:hidden;}
   .planet img {
     display: block;
     width: 100%;
@@ -457,7 +466,7 @@ if (nav && planet && surface && image) {
   motion.addEventListener('change', () => {
     if (!motion.matches) {
       if (image.src) startGlobe();
-      else image.src = '/images/lunar-regolith.webp';
+      else image.src = '/images/trappist-1e-surface.webp';
       return;
     }
     stopGlobe();
@@ -472,7 +481,7 @@ if (nav && planet && surface && image) {
   window.addEventListener('pageshow', schedule);
   new ResizeObserver(updatePlanetLight).observe(nav);
   image.addEventListener('load', startGlobe, {once:true});
-  if (!motion.matches) image.src = '/images/lunar-regolith.webp';
+  if (!motion.matches) image.src = '/images/trappist-1e-surface.webp';
 }
 </script>
 
